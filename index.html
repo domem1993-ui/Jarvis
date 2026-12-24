@@ -1,0 +1,904 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#030712" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>J.A.R.V.I.S. — Mark VII Core</title>
+  <link id="pwaManifestLink" rel="manifest" href="data:application/manifest+json,%7B%22name%22%3A%22JARVIS%22%2C%22short_name%22%3A%22JARVIS%22%2C%22start_url%22%3A%22.%2Findex.html%22%2C%22scope%22%3A%22.%2F%22%2C%22display%22%3A%22standalone%22%2C%22background_color%22%3A%22%23030712%22%2C%22theme_color%22%3A%22%23030712%22%2C%22icons%22%3A%5B%7B%22src%22%3A%22data%3Aimage%2Fsvg%2Bxml%2C%253Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%20192%20192%27%253E%253Crect%20width%3D%27192%27%20height%3D%27192%27%20rx%3D%2740%27%20fill%3D%27%2523030712%27%2F%3E%253Ccircle%20cx%3D%2796%27%20cy%3D%2796%27%20r%3D%2752%27%20fill%3D%27none%27%20stroke%3D%27%252300e5ff%27%20stroke-width%3D%2710%27%2F%3E%253Ccircle%20cx%3D%2796%27%20cy%3D%2796%27%20r%3D%2716%27%20fill%3D%27%252300e5ff%27%2F%3E%253C%2Fsvg%27%2C%22sizes%22%3A%22192x192%22%2C%22type%3A%22image%2Fsvg%2Bxml%22%2C%22purpose%22%3A%22any%27%7D%5D%7D" />
+  <style>
+    :root {
+      --bg-0: #02060d;
+      --bg-1: #061426;
+      --bg-glow-top: rgba(0, 229, 255, 0.16);
+      --bg-glow-bot: rgba(0, 140, 255, 0.12);
+      --surface: rgba(4, 16, 30, 0.82);
+      --surface-2: rgba(3, 12, 24, 0.94);
+      --border: rgba(0, 229, 255, 0.24);
+      --border-hi: rgba(0, 229, 255, 0.72);
+      --text: #e6fbff;
+      --muted: #7ab8cc;
+      --cyan: #00e5ff;
+      --ice: #c8f9ff;
+      --emerald: #00f5a0;
+      --amber: #ffb300;
+      --rose: #ff4d6d;
+      --radius: 16px;
+      --core-scale: 1;
+      --core-accent: #00e5ff;
+      --core-glow: rgba(0, 229, 255, 0.26);
+      --core-secondary: #ff9d00;
+      --btn-text: #02101a;
+      --stage-top: rgba(4, 18, 34, 0.94);
+      --stage-bot: rgba(2, 8, 16, 0.98);
+      --grid-line: rgba(0, 229, 255, 0.05);
+    }
+
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0; min-height: 100dvh;
+      background:
+        radial-gradient(960px 540px at 50% -10%, var(--bg-glow-top), transparent 62%),
+        radial-gradient(700px 400px at 50% 110%, var(--bg-glow-bot), transparent 60%),
+        linear-gradient(180deg, var(--bg-1) 0%, var(--bg-0) 100%);
+      color: var(--text);
+      font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      overflow: hidden;
+    }
+
+    body::after {
+      content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 5;
+      background:
+        repeating-linear-gradient(0deg, rgba(255,255,255,0.014) 0px, rgba(255,255,255,0.014) 1px, transparent 1px, transparent 3px),
+        radial-gradient(circle at 50% 50%, transparent 62%, rgba(0,0,0,0.48) 100%);
+    }
+
+    .shell {
+      position: relative; max-width: 860px; height: 100dvh; margin: 0 auto;
+      padding: max(10px, env(safe-area-inset-top)) 12px max(10px, env(safe-area-inset-bottom));
+      display: flex; flex-direction: column; gap: 9px; z-index: 10;
+    }
+
+    .glass {
+      background: linear-gradient(180deg, rgba(255,255,255,0.03), transparent 36%), var(--surface);
+      backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+      border: 1px solid var(--border); border-radius: var(--radius);
+      box-shadow: 0 10px 30px rgba(0,0,0,0.35), 0 0 24px var(--core-glow), inset 0 1px 0 rgba(255,255,255,0.08);
+    }
+
+    header.glass { padding: 10px 13px; display: flex; flex-direction: column; gap: 8px; flex-shrink: 0; z-index: 25; }
+    .header-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-width: 0; }
+    .identity { display: flex; align-items: center; gap: 10px; min-width: 0; flex: 1 1 auto; }
+
+    .core-dot { width: 11px; height: 11px; border-radius: 999px; background: var(--core-accent); box-shadow: 0 0 12px var(--core-accent), 0 0 22px var(--core-accent); flex: 0 0 auto; }
+    body[data-state="thinking"] .core-dot { background: var(--amber); box-shadow: 0 0 16px var(--amber); }
+    body[data-state="speaking"] .core-dot { background: var(--emerald); box-shadow: 0 0 18px var(--emerald); }
+    body[data-state="listening"] .core-dot { background: #38bdf8; box-shadow: 0 0 18px #38bdf8; }
+    body[data-state="combat"] .core-dot { background: #ff2a55; box-shadow: 0 0 20px #ff2a55; animation: combatDot 0.45s infinite alternate; }
+    body[data-state="error"] .core-dot { background: var(--rose); box-shadow: 0 0 16px var(--rose); }
+    @keyframes combatDot { from { transform: scale(0.85); opacity: 0.75; } to { transform: scale(1.25); opacity: 1; } }
+
+    .title-group { min-width: 0; }
+    .title-group h1 { margin: 0; font-size: 0.98rem; letter-spacing: 0.22em; color: var(--ice); }
+    .title-group p { margin: 2px 0 0; font-size: 0.71rem; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+    .header-actions { display: flex; gap: 6px; align-items: center; flex-shrink: 0; }
+    .header-chips { display: flex; gap: 6px; align-items: center; overflow-x: auto; scrollbar-width: none; }
+    .header-chips::-webkit-scrollbar { display: none; }
+    .chip { font-size: 0.7rem; padding: 4px 9px; border-radius: 999px; background: var(--surface-2); border: 1px solid var(--border); color: var(--muted); white-space: nowrap; font-variant-numeric: tabular-nums; letter-spacing: 0.04em; }
+
+    button {
+      border: 1px solid var(--border-hi); border-radius: 10px; padding: 7px 11px;
+      font-size: 0.83rem; font-weight: 600; color: var(--btn-text);
+      background: linear-gradient(135deg, var(--ice), var(--core-accent));
+      cursor: pointer; white-space: nowrap; letter-spacing: 0.04em;
+      transition: transform 0.12s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+    }
+    button:active { transform: scale(0.97); }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+    button.ghost { background: var(--surface-2); border-color: var(--border); color: var(--text); }
+    button.ghost:hover { border-color: var(--border-hi); box-shadow: 0 0 12px var(--core-glow); }
+    button.active { border-color: var(--core-accent); box-shadow: 0 0 14px var(--core-glow); }
+    button.combat-btn { border-color: rgba(255,42,85,0.75); color: #ffd4de; }
+    button.core-btn { border-color: var(--border-hi); color: var(--ice); box-shadow: 0 0 12px var(--core-glow); }
+    button.mini { padding: 3px 8px; font-size: 0.7rem; border-radius: 7px; }
+    button.danger { border-color: rgba(255,77,109,0.55); color: #ffd6de; }
+    button.unibeam-btn { background: linear-gradient(135deg,#ffffff,#00e5ff); color: #02101a; border-color: #ffffff; box-shadow: 0 0 18px rgba(0,229,255,0.85); }
+    button.unibeam-btn:disabled { background: var(--surface-2); color: var(--muted); border-color: var(--border); box-shadow: none; }
+
+    .hud-stage {
+      position: relative; flex-shrink: 0; height: 180px;
+      display: flex; align-items: center; justify-content: center; overflow: hidden;
+      background: radial-gradient(circle at 50% 50%, var(--core-glow), transparent 60%), linear-gradient(180deg, var(--stage-top), var(--stage-bot));
+      border: 1px solid var(--border-hi); border-radius: var(--radius); box-shadow: inset 0 0 36px var(--core-glow);
+    }
+    .hud-stage::before { content: ""; position: absolute; inset: 0; background-image: linear-gradient(var(--grid-line) 1px, transparent 1px), linear-gradient(90deg, var(--grid-line) 1px, transparent 1px); background-size: 26px 26px; pointer-events: none; }
+    .arc-svg { height: 162px; width: 162px; transform: scale(var(--core-scale)); transition: transform 0.35s ease-out; filter: drop-shadow(0 0 18px var(--core-glow)); }
+    .spin-slow { transform-origin: 120px 120px; animation: spinCw 24s linear infinite; }
+    .spin-rev { transform-origin: 120px 120px; animation: spinCcw 14s linear infinite; }
+    .spin-fast { transform-origin: 120px 120px; animation: spinCw 8s linear infinite; }
+    body[data-state="thinking"] .spin-slow { animation-duration: 6s; }
+    body[data-state="thinking"] .spin-rev { animation-duration: 4s; }
+    body[data-state="thinking"] .spin-fast { animation-duration: 2.2s; }
+    body[data-state="speaking"] #arcCorePulse { animation: speakPulse 0.45s ease-in-out infinite alternate; }
+    body.no-spin .spin-slow, body.no-spin .spin-rev, body.no-spin .spin-fast { animation: none; }
+    @keyframes spinCw { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+    @keyframes spinCcw { from { transform: rotate(360deg); } to { transform: rotate(0deg); } }
+    @keyframes speakPulse { from { transform: scale(0.92); opacity: 0.85; } to { transform: scale(1.12); opacity: 1; } }
+    #arcCorePulse { transform-origin: 120px 120px; transition: transform 0.12s ease; }
+
+    .hud-tag { position: absolute; left: 12px; bottom: 9px; font-size: 0.66rem; letter-spacing: 0.16em; text-transform: uppercase; color: var(--ice); opacity: 0.88; }
+    .hud-suit-badge { position: absolute; right: 12px; top: 9px; font-size: 0.64rem; letter-spacing: 0.14em; text-transform: uppercase; padding: 3px 8px; border-radius: 999px; background: rgba(0,0,0,0.42); border: 1px solid var(--border); color: var(--ice); }
+
+    /* Hausparty 3D-Turntable Overlay */
+    .houseparty-overlay { display: none; position: fixed; inset: 0; z-index: 40; flex-direction: column; background: #020306; overflow: hidden; }
+    .houseparty-overlay.open { display: flex; }
+    .hp-canvas { display: block; width: 100%; height: 100%; }
+    .hp-topbar { position: fixed; top: max(14px, env(safe-area-inset-top)); left: 14px; right: 14px; z-index: 43; display: flex; align-items: center; justify-content: space-between; gap: 10px; pointer-events: none; }
+    .hp-topbar > * { pointer-events: auto; }
+    .hp-badge { padding: 6px 12px; border-radius: 999px; background: rgba(14,4,6,0.86); border: 1px solid rgba(251,191,36,0.72); color: #fde68a; font-size: 0.72rem; letter-spacing: 0.16em; text-transform: uppercase; backdrop-filter: blur(8px); }
+    .hp-controls { display: flex; gap: 8px; }
+    .hp-bottombar { position: fixed; bottom: max(16px, env(safe-area-inset-bottom)); left: 14px; right: 14px; z-index: 43; display: flex; flex-direction: column; align-items: center; gap: 6px; pointer-events: none; }
+    .hp-phase-title { font-size: 0.9rem; font-weight: 800; letter-spacing: 0.14em; text-transform: uppercase; color: #fff3c4; text-shadow: 0 0 24px rgba(255,45,32,0.95); text-align: center; }
+    .hp-quote { font-size: 0.84rem; color: #e6fbff; background: rgba(3,12,24,0.86); border: 1px solid var(--border); padding: 6px 12px; border-radius: 10px; max-width: 640px; text-align: center; }
+    .hp-progress-track { width: min(92vw, 540px); height: 7px; border-radius: 999px; background: rgba(255,255,255,0.14); overflow: hidden; border: 1px solid rgba(251,191,36,0.3); }
+    .hp-progress-fill { height: 100%; width: 0%; background: linear-gradient(90deg, #ff2d20, #fbbf24, #00e5ff); box-shadow: 0 0 18px #fbbf24; transition: width 0.08s linear; }
+
+    /* STARK ARENA 2.0 */
+    .combat-game {
+      display: none; position: fixed; inset: 0; z-index: 20;
+      padding: max(8px, env(safe-area-inset-top)) 8px max(8px, env(safe-area-inset-bottom));
+      flex-direction: column; gap: 6px;
+      background: radial-gradient(circle at 50% 45%, rgba(255,42,85,0.22), rgba(2,5,12,0.99));
+    }
+    .combat-game.open { display: flex; }
+    .combat-top {
+      display: flex; flex-direction: column; gap: 5px; font-size: 0.74rem; letter-spacing: 0.08em; text-transform: uppercase;
+      background: rgba(8,10,18,0.95); border: 1px solid rgba(255,42,85,0.7); border-radius: 12px; padding: 7px 10px;
+    }
+    .combat-top-row { display: flex; justify-content: space-between; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .combat-bars { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .bar-wrap { display: flex; flex-direction: column; gap: 2px; font-size: 0.62rem; color: #dbeafe; }
+    .bar-track { height: 7px; border-radius: 999px; background: rgba(255,255,255,0.12); overflow: hidden; }
+    .bar-fill-hp { height: 100%; width: 100%; background: linear-gradient(90deg, #ff2a55, #fbbf24, #00f5a0); transition: width 0.12s ease; }
+    .bar-fill-uni { height: 100%; width: 0%; background: linear-gradient(90deg, #0284c7, #00e5ff, #ffffff); transition: width 0.12s ease; }
+    .combat-arena {
+      position: relative; flex: 1 1 auto; border: 1.5px solid rgba(255,42,85,0.85);
+      border-radius: 14px; overflow: hidden; background: #0f1724; touch-action: none; user-select: none;
+    }
+    .combat-arena canvas { display: block; width: 100%; height: 100%; }
+    .combat-banner {
+      position: absolute; top: 12px; left: 50%; transform: translateX(-50%);
+      padding: 6px 15px; border-radius: 999px; pointer-events: none;
+      background: rgba(15,6,12,0.9); border: 1px solid #fbbf24; color: #fef08a;
+      font-size: 0.72rem; font-weight: 800; letter-spacing: 0.16em; text-transform: uppercase;
+      opacity: 0; transition: opacity 0.25s ease;
+    }
+    .combat-banner.show { opacity: 1; }
+    .combat-controls-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .combat-hint { font-size: 0.65rem; letter-spacing: 0.05em; text-transform: uppercase; color: rgba(255,224,232,0.82); }
+    .combat-gameover {
+      display: none; position: absolute; inset: 0; z-index: 6;
+      background: rgba(4,6,14,0.88); backdrop-filter: blur(6px);
+      flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 20px; text-align: center;
+    }
+    .combat-gameover.show { display: flex; }
+    .combat-gameover h2 { margin: 0; letter-spacing: 0.2em; color: #ff6b86; }
+    .combat-gameover p { margin: 0; color: #e6fbff; font-size: 0.92rem; }
+
+    /* Kern-Drawer */
+    .drawer {
+      display: none; position: fixed; inset: max(10px, env(safe-area-inset-top)) 12px max(10px, env(safe-area-inset-bottom));
+      max-width: 836px; margin: 0 auto; z-index: 50; padding: 16px; gap: 10px;
+      flex-direction: column; overflow-y: auto; background: rgba(2,10,20,0.99);
+      border: 1px solid var(--border-hi); border-radius: var(--radius);
+    }
+    .drawer.open { display: flex; }
+    .drawer-section-title { font-size: 0.74rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--core-accent); margin-top: 6px; padding-bottom: 4px; border-bottom: 1px solid var(--border); }
+    .suit-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(128px, 1fr)); gap: 8px; }
+    .suit-card { display: flex; align-items: center; gap: 9px; padding: 9px 10px; border-radius: 12px; background: var(--surface-2); border: 1px solid var(--border); color: var(--text); text-align: left; font-size: 0.78rem; font-weight: 600; cursor: pointer; }
+    .suit-card.selected { border-color: var(--core-accent); box-shadow: 0 0 16px var(--core-glow); }
+    .suit-swatch { width: 24px; height: 24px; border-radius: 999px; flex: 0 0 auto; border: 1px solid rgba(255,255,255,0.35); }
+    .suit-meta { display: flex; flex-direction: column; line-height: 1.2; min-width: 0; }
+    .suit-meta small { font-size: 0.65rem; font-weight: 400; color: var(--muted); }
+    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+    @media (max-width: 600px) { .grid-2, .grid-3 { grid-template-columns: 1fr; } }
+    label.field { display: flex; flex-direction: column; gap: 5px; font-size: 0.73rem; color: var(--muted); }
+    input, select, textarea { width: 100%; background: var(--surface-2); color: var(--text); border: 1px solid var(--border); border-radius: 10px; padding: 9px 11px; font-size: 0.9rem; outline: none; font-family: inherit; }
+    input[type="color"] { height: 38px; padding: 4px; cursor: pointer; }
+    textarea.memory-box { min-height: 68px; resize: vertical; }
+    .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+    .toggle-row { display: flex; align-items: center; gap: 8px; font-size: 0.82rem; color: var(--text); }
+    .toggle-row input[type="checkbox"] { width: auto; accent-color: var(--core-accent); }
+    .knowledge-list { display: flex; flex-direction: column; gap: 6px; max-height: 160px; overflow-y: auto; padding: 8px; border-radius: 10px; background: var(--surface-2); border: 1px solid var(--border); }
+    .knowledge-item { display: flex; gap: 8px; align-items: flex-start; justify-content: space-between; font-size: 0.78rem; padding: 6px 8px; border-radius: 8px; background: rgba(255,255,255,0.04); }
+    .knowledge-item strong { color: var(--ice); display: block; margin-bottom: 2px; }
+    .knowledge-item p { margin: 0; color: var(--muted); line-height: 1.35; }
+    .range-card { background: var(--surface-2); border: 1px solid var(--border); border-radius: 10px; padding: 8px 11px; font-size: 0.76rem; color: var(--muted); }
+    .range-top { display: flex; justify-content: space-between; margin-bottom: 5px; }
+    input[type="range"] { padding: 0; border: none; background: transparent; accent-color: var(--core-accent); }
+
+    .stage-wrap { position: relative; flex: 1 1 auto; min-height: 135px; display: flex; flex-direction: column; }
+    main.chat { flex: 1 1 auto; overflow-y: auto; padding: 14px; display: flex; flex-direction: column; gap: 10px; }
+    .msg { max-width: 88%; padding: 11px 14px; border-radius: 14px; line-height: 1.5; font-size: 0.94rem; word-break: break-word; }
+    .msg.user { align-self: flex-end; white-space: pre-wrap; background: linear-gradient(135deg, var(--ice), var(--core-accent)); color: var(--btn-text); font-weight: 500; border: 1px solid var(--border-hi); }
+    .msg.bot { align-self: flex-start; background: rgba(5,20,38,0.88); border: 1px solid var(--border); color: var(--text); }
+    .msg.err { align-self: flex-start; white-space: pre-wrap; background: rgba(90,14,28,0.82); border: 1px solid rgba(255,77,109,0.5); color: #ffd6de; }
+    .msg-body p { margin: 0 0 7px; } .msg-body p:last-child { margin-bottom: 0; }
+    .msg-body code { background: rgba(0,0,0,0.35); border: 1px solid var(--border); border-radius: 5px; padding: 1px 5px; font-size: 0.86em; }
+    .msg-footer { display: flex; gap: 8px; align-items: center; justify-content: space-between; flex-wrap: wrap; margin-top: 7px; padding-top: 5px; border-top: 1px solid var(--border); }
+    .msg .meta { font-size: 0.67rem; opacity: 0.72; margin-left: 6px; }
+    .msg img.snap { display: block; max-width: 220px; border-radius: 10px; margin-bottom: 8px; border: 1px solid var(--border-hi); }
+
+    form.composer-wrap { padding: 10px; display: flex; flex-direction: column; gap: 6px; flex-shrink: 0; }
+    .cam-box { display: none; gap: 8px; align-items: center; flex-wrap: wrap; padding: 8px; border-radius: 12px; background: var(--surface-2); border: 1px solid var(--border); }
+    .cam-box.open { display: flex; }
+    .cam-box video { width: 126px; height: 84px; object-fit: cover; border-radius: 8px; border: 1px solid var(--border); background: #020617; }
+    .composer { display: flex; gap: 8px; align-items: center; }
+    .diag { display: flex; justify-content: space-between; font-size: 0.71rem; color: var(--muted); padding: 0 4px; }
+  </style>
+</head>
+<body data-state="idle">
+  <div class="shell">
+    <header class="glass">
+      <div class="header-top">
+        <div class="identity">
+          <div class="core-dot"></div>
+          <div class="title-group">
+            <h1>J.A.R.V.I.S.</h1>
+            <p id="statusSub">Online · gemini-3.5-flash-lite</p>
+          </div>
+        </div>
+        <div class="header-actions">
+          <button class="ghost core-btn" id="toggleDrawerBtn" type="button">Kern</button>
+          <button class="ghost combat-btn" id="combatBtn" type="button">⚔ Arena</button>
+          <button class="ghost" id="fullscreenBtn" type="button" title="Vollbild">⛶</button>
+        </div>
+      </div>
+      <div class="header-chips">
+        <span class="chip" id="clockChip">--:--</span>
+        <span class="chip" id="weatherChip">☁ --°C</span>
+        <span class="chip" id="memCount">0 Fakten</span>
+      </div>
+    </header>
+
+    <section class="hud-stage" id="hudStage" aria-label="J.A.R.V.I.S. Arc-Reaktor">
+      <span class="hud-suit-badge" id="hudSuitBadge">STARK CORE</span>
+      <svg class="arc-svg" id="arcReactor" viewBox="0 0 240 240" fill="none">
+        <defs>
+          <radialGradient id="coreGrad" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stop-color="#ffffff" />
+            <stop id="coreStop1" offset="45%" stop-color="#00e5ff" />
+            <stop id="coreStop2" offset="100%" stop-color="#003d52" stop-opacity="0.1" />
+          </radialGradient>
+        </defs>
+        <circle id="outerRing" cx="120" cy="120" r="108" stroke="#00e5ff" stroke-opacity="0.25" stroke-width="1.5" />
+        <g class="spin-slow" id="ringGroupA">
+          <circle id="ringArc1" cx="120" cy="120" r="98" stroke="#00e5ff" stroke-width="3" stroke-dasharray="48 16 14 12" stroke-linecap="round" />
+          <circle id="ringTicks" cx="120" cy="120" r="88" stroke="#00e5ff" stroke-opacity="0.5" stroke-width="6" stroke-dasharray="3 9" />
+        </g>
+        <g class="spin-rev" id="ringGroupB">
+          <circle id="ringArc2" cx="120" cy="120" r="76" stroke="#ff9d00" stroke-opacity="0.72" stroke-width="2.5" stroke-dasharray="62 28 22 18" stroke-linecap="round" />
+          <circle id="ringInnerDash" cx="120" cy="120" r="64" stroke="#00e5ff" stroke-opacity="0.6" stroke-width="1.5" stroke-dasharray="10 8" />
+        </g>
+        <g class="spin-fast" id="ringGroupC">
+          <circle id="ringTri" cx="120" cy="120" r="52" stroke="#00e5ff" stroke-width="2" stroke-dasharray="28 26" />
+        </g>
+        <g id="arcCorePulse">
+          <circle cx="120" cy="120" r="40" fill="url(#coreGrad)" />
+          <circle id="coreInnerRing" cx="120" cy="120" r="24" stroke="#e6fbff" stroke-width="2" stroke-opacity="0.9" />
+          <circle id="coreCenter" cx="120" cy="120" r="10" fill="#ffffff" />
+        </g>
+      </svg>
+      <span class="hud-tag" id="hudModeLabel">HUD · STARK CORE · BEREIT</span>
+    </section>
+
+    <div class="stage-wrap">
+      <main class="glass chat" id="chatBox"></main>
+    </div>
+
+    <form class="glass composer-wrap" id="chatForm">
+      <div class="cam-box" id="camBox">
+        <video id="camVideo" autoplay playsinline muted></video>
+        <div class="row" style="flex:1">
+          <button id="snapAskBtn" type="button">Foto &amp; fragen</button>
+          <button class="ghost" id="switchCamBtn" type="button">Wechseln</button>
+          <button class="ghost" id="closeCamBtn" type="button">Aus</button>
+        </div>
+        <canvas id="camCanvas" style="display:none;"></canvas>
+      </div>
+      <input id="camFileInput" type="file" accept="image/*" capture="environment" style="display:none;" />
+      <div class="composer">
+        <input id="promptInput" type="text" placeholder="„Hausparty Protokoll“, „Arena“ oder normale Frage…" autocomplete="off" />
+        <button class="ghost" id="camBtn" type="button" title="Kamera">📷</button>
+        <button class="ghost" id="micBtn" type="button" title="Sprache / Dialog">🎤</button>
+        <button id="sendBtn" type="submit">Senden</button>
+      </div>
+      <div class="diag">
+        <span id="diagLeft">Modell: gemini-3.5-flash-lite</span>
+        <span id="diagRight">Lokal</span>
+      </div>
+    </form>
+  </div>
+
+  <!-- Hausparty 3D-Turntable Overlay -->
+  <section class="houseparty-overlay" id="housepartyOverlay" aria-label="Hausparty Protokoll">
+    <canvas class="hp-canvas" id="hpCanvas"></canvas>
+    <div class="hp-topbar">
+      <span class="hp-badge" id="hpBadge">BAY 07 · MARK VII</span>
+      <div class="hp-controls">
+        <button class="ghost core-btn" id="hpCoreBtn" type="button">Kern</button>
+        <button class="ghost danger" id="closeHousepartyBtn" type="button">Beenden</button>
+      </div>
+    </div>
+    <div class="hp-bottombar">
+      <div class="hp-phase-title" id="hpPhaseTitle">HOUSE PARTY PROTOCOL · INITIALIZING</div>
+      <div class="hp-quote" id="hpQuote">„Sir, aktiviere Hausparty-Protokoll. Mark VII wird ausgerüstet.“</div>
+      <div class="hp-progress-track"><div class="hp-progress-fill" id="hpProgressFill"></div></div>
+    </div>
+  </section>
+
+  <!-- STARK ARENA 2.0 -->
+  <section class="combat-game" id="combatGame" aria-label="Stark Arena">
+    <div class="combat-top">
+      <div class="combat-top-row">
+        <strong style="color:#ff6b86;">⚔ STARK ARENA 2.0</strong>
+        <div class="row">
+          <span class="chip" id="arenaLevelChip">LVL 1</span>
+          <span class="chip" id="arenaScoreChip">0 Pkt</span>
+          <span class="chip" id="arenaBestChip">Best: 0</span>
+        </div>
+        <div class="row">
+          <button class="ghost mini core-btn" id="combatCoreBtn" type="button">Kern</button>
+          <button class="ghost mini danger" id="abortCombatBtn" type="button">Ende</button>
+        </div>
+      </div>
+      <div class="combat-bars">
+        <div class="bar-wrap">
+          <span id="arenaHpLabel">PANZERUNG · 100%</span>
+          <div class="bar-track"><div class="bar-fill-hp" id="arenaHpFill"></div></div>
+        </div>
+        <div class="bar-wrap">
+          <span id="arenaUniLabel">UNIBEAM · 0%</span>
+          <div class="bar-track"><div class="bar-fill-uni" id="arenaUniFill"></div></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="combat-arena" id="combatArena">
+      <canvas id="combatCanvas"></canvas>
+      <div class="combat-banner" id="combatBanner">WAVE 1</div>
+      <div class="combat-gameover" id="combatGameOver">
+        <h2>ANZUG BESCHÄDIGT</h2>
+        <p id="combatOverStats">Level 1 · 0 Punkte</p>
+        <div class="row">
+          <button id="retryCombatBtn" type="button">Nochmal starten</button>
+          <button class="ghost danger" id="exitCombatOverBtn" type="button">Zurück zum HUD</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="combat-controls-row">
+      <span class="combat-hint">Links ziehen: Laufen (WASD) · Rechts ziehen: 360° Zielen &amp; Feuern</span>
+      <button class="unibeam-btn mini" id="unibeamBtn" type="button" disabled>⚡ UNIBEAM (0%)</button>
+    </div>
+  </section>
+
+  <!-- Kern-Drawer -->
+  <section class="glass drawer" id="drawer">
+    <div class="row" style="justify-content:space-between;">
+      <strong>Kern, Mark-Anzüge, Protokolle &amp; Gedächtnis</strong>
+      <button class="ghost" id="closeDrawerBtn" type="button">Schließen</button>
+    </div>
+
+    <div class="drawer-section-title">Mark-Anzüge (HUD-Presets)</div>
+    <div class="suit-grid" id="suitGrid"></div>
+
+    <div class="drawer-section-title">HUD / Arc-Reaktor Feintuning</div>
+    <div class="grid-3">
+      <label class="field">Hauptfarbe (Reaktor)<input id="hudAccentColor" type="color" value="#00e5ff" /></label>
+      <label class="field">Ring-Zweitfarbe<input id="hudSecondaryColor" type="color" value="#ff9d00" /></label>
+      <div class="range-card">
+        <div class="range-top"><span>HUD-Größe</span><span id="coreScaleVal">100%</span></div>
+        <input id="coreScaleRange" type="range" min="0.7" max="1.2" step="0.05" value="1" />
+      </div>
+    </div>
+    <label class="toggle-row"><input id="hudSpinToggle" type="checkbox" checked />Ring-Animation aktiv</label>
+
+    <div class="drawer-section-title">Protokolle &amp; Spiel</div>
+    <div class="row">
+      <button class="ghost" id="testHousepartyBtn" type="button">Hausparty 3D (Action-Musik)</button>
+      <button class="ghost combat-btn" id="startCombatDrawerBtn" type="button">Stark Arena 2.0 starten</button>
+      <button class="ghost" id="stopMusicBtn" type="button">Musik stoppen</button>
+    </div>
+
+    <div class="drawer-section-title">HUD-Sounds &amp; Soundtrack</div>
+    <div class="grid-3">
+      <label class="toggle-row"><input id="sfxEnabledToggle" type="checkbox" checked />Action-Musik &amp; SFX</label>
+      <div class="range-card">
+        <div class="range-top"><span>Lautstärke</span><span id="sfxVolVal">40%</span></div>
+        <input id="sfxVolumeRange" type="range" min="0" max="1" step="0.05" value="0.4" />
+      </div>
+      <button class="ghost" id="testSfxBtn" type="button">Ton testen</button>
+    </div>
+
+    <div class="drawer-section-title">Persönlichkeit &amp; Stil</div>
+    <div class="grid-2">
+      <label class="field">
+        Tonfall-Preset
+        <select id="stylePresetSelect">
+          <option value="dry">Trocken &amp; souverän (J.A.R.V.I.S.)</option>
+          <option value="casual">Locker &amp; kumpelhaft</option>
+          <option value="concise">Kurz &amp; knackig</option>
+          <option value="sharp">Spitz &amp; schlagfertig</option>
+        </select>
+      </label>
+      <label class="field">Eigene Stil-Notiz<input id="styleNoteInput" type="text" placeholder="z. B. Keine langen Einleitungen" /></label>
+    </div>
+
+    <div class="drawer-section-title">API &amp; Modell</div>
+    <div class="grid-2">
+      <label class="field">
+        Gemini API-Key
+        <div class="row">
+          <input id="apiKeyInput" type="password" placeholder="AIza..." style="flex:1" />
+          <button class="ghost" id="toggleKeyBtn" type="button">Zeigen</button>
+        </div>
+      </label>
+      <label class="field">Modell<select id="modelSelect"><option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite</option><option value="gemini-helium">gemini-helium</option></select></label>
+    </div>
+
+    <div class="drawer-section-title">Live-Wetter &amp; RSS</div>
+    <div class="grid-2">
+      <label class="field">
+        Standort
+        <div class="row"><input id="cityInput" type="text" placeholder="Lebach" style="flex:1" /><button class="ghost" id="gpsBtn" type="button">GPS</button></div>
+      </label>
+      <label class="field">Tagesschau RSS<input id="rssInput" type="text" /></label>
+    </div>
+    <label class="toggle-row"><input id="liveDataToggle" type="checkbox" checked />Live-Wetter &amp; RSS nutzen</label>
+    <label class="toggle-row"><input id="dialogLoopToggle" type="checkbox" />Dialog-Modus (nach Antwort weiterhören)</label>
+
+    <div class="drawer-section-title">Stimme</div>
+    <div class="grid-2">
+      <label class="field">
+        Systemstimme
+        <div class="row"><select id="voiceSelect" style="flex:1"><option value="">Lade Stimmen…</option></select><button class="ghost" id="testVoiceBtn" type="button">Test</button></div>
+      </label>
+      <div class="grid-2">
+        <div class="range-card"><div class="range-top"><span>Tonhöhe</span><span id="pitchVal">0.94</span></div><input id="pitchRange" type="range" min="0.7" max="1.35" step="0.02" value="0.94" /></div>
+        <div class="range-card"><div class="range-top"><span>Tempo</span><span id="rateVal">1.03</span></div><input id="rateRange" type="range" min="0.7" max="1.35" step="0.02" value="1.03" /></div>
+      </div>
+    </div>
+
+    <div class="drawer-section-title">Gedächtnis &amp; Netz-Wissen</div>
+    <textarea id="memoryInput" class="memory-box"></textarea>
+    <div class="knowledge-list" id="knowledgeList"></div>
+    <div class="row">
+      <button class="ghost" id="saveMemBtn" type="button">Speichern</button>
+      <button class="ghost" id="refreshFeedsBtn" type="button">Feeds laden</button>
+      <button class="ghost" id="exportBackupBtn" type="button">Backup exportieren</button>
+      <button class="ghost" id="importBackupBtn" type="button">Backup importieren</button>
+      <input id="backupFileInput" type="file" accept="application/json" style="display:none;" />
+      <button class="ghost" id="clearChatBtn" type="button">Chat leeren</button>
+    </div>
+  </section>
+
+  <script>
+    (function () {
+      const DEFAULT_MODEL = "gemini-3.5-flash-lite";
+      const ALLOWED_MODELS = ["gemini-3.5-flash-lite", "gemini-helium"];
+      const DEFAULT_RSS = "https://www.tagesschau.de/infoservices/alle-meldungen-100~rss2.xml";
+      const SUIT_PRESETS = {
+        stark: { name: "Stark Core", sub: "Arc-Cyan · Amber", accent: "#00e5ff", secondary: "#ff9d00", ice: "#c8f9ff", bg0: "#02060d", bg1: "#061426", stageTop: "rgba(4,18,34,0.94)", stageBot: "rgba(2,8,16,0.98)", btnText: "#02101a" },
+        mark7: { name: "Mark VII", sub: "Hot-Rod Rot · Gold", accent: "#ff3b30", secondary: "#fbbf24", ice: "#ffe4e1", bg0: "#100304", bg1: "#2a090d", stageTop: "rgba(42,10,14,0.94)", stageBot: "rgba(14,3,5,0.98)", btnText: "#1a0505" },
+        mark2: { name: "Mark II", sub: "Silber · Eisblau", accent: "#cbd5e1", secondary: "#38bdf8", ice: "#f8fafc", bg0: "#070a0f", bg1: "#141b24", stageTop: "rgba(24,32,44,0.94)", stageBot: "rgba(10,14,20,0.98)", btnText: "#0f172a" },
+        stealth: { name: "Stealth", sub: "Tarn-Grau · Blau", accent: "#3b82f6", secondary: "#64748b", ice: "#dbeafe", bg0: "#040508", bg1: "#0c111a", stageTop: "rgba(12,17,26,0.95)", stageBot: "rgba(4,6,10,0.99)", btnText: "#030712" }
+      };
+      const STYLE_PRESETS = {
+        dry: "Stil: Souverän, ruhig, präzise und mit trockenem J.A.R.V.I.S.-Humor.",
+        casual: "Stil: Locker, direkt und kumpelhaft, aber verlässlich.",
+        concise: "Stil: Kurz, knackig und auf den Punkt.",
+        sharp: "Stil: Spitz, schlagfertig und trocken-ironisch."
+      };
+      const STORAGE = {
+        key: "jarvis_gemini_api_key", model: "jarvis_model", memory: "jarvis_memory_v1", history: "jarvis_history_v1",
+        knowledge: "jarvis_web_knowledge_v1", hud: "jarvis_hud_cfg_v1", sfxEnabled: "jarvis_sfx_enabled_v1",
+        sfxVolume: "jarvis_sfx_volume_v1", arenaBest: "jarvis_arena_best_v1", stylePreset: "jarvis_style_preset_v1",
+        styleNote: "jarvis_style_note_v1", city: "jarvis_city_v1", coords: "jarvis_coords_v1", rss: "jarvis_rss_v1",
+        liveData: "jarvis_live_data_v1", dialogLoop: "jarvis_dialog_loop_v1", voice: "jarvis_voice_uri_v1",
+        pitch: "jarvis_pitch_v1", rate: "jarvis_rate_v1"
+      };
+      const WMO_MAP = { 0: "klar", 1: "überwiegend klar", 2: "teilweise bewölkt", 3: "bedeckt", 45: "Nebel", 51: "Nieselregen", 61: "Regen", 63: "Regen", 65: "starker Regen", 71: "Schnee", 80: "Schauer", 95: "Gewitter" };
+      const PERSONALITY_CORE = "Du bist J.A.R.V.I.S. — souverän, präzise und mit trockenem britischem Humor.";
+
+      const $ = (id) => document.getElementById(id);
+      const drawerEl = $("drawer"), housepartyOverlay = $("housepartyOverlay"), hpCanvas = $("hpCanvas"), hpBadge = $("hpBadge"), hpPhaseTitle = $("hpPhaseTitle"), hpQuote = $("hpQuote"), hpProgressFill = $("hpProgressFill");
+      const combatGame = $("combatGame"), combatArena = $("combatArena"), combatCanvas = $("combatCanvas"), combatBanner = $("combatBanner");
+      const arenaLevelChip = $("arenaLevelChip"), arenaScoreChip = $("arenaScoreChip"), arenaBestChip = $("arenaBestChip");
+      const arenaHpFill = $("arenaHpFill"), arenaHpLabel = $("arenaHpLabel"), arenaUniFill = $("arenaUniFill"), arenaUniLabel = $("arenaUniLabel"), unibeamBtn = $("unibeamBtn");
+      const combatGameOver = $("combatGameOver"), combatOverStats = $("combatOverStats"), combatBtn = $("combatBtn");
+      const apiKeyInput = $("apiKeyInput"), modelSelect = $("modelSelect"), memoryInput = $("memoryInput"), knowledgeList = $("knowledgeList");
+      const chatBox = $("chatBox"), chatForm = $("chatForm"), promptInput = $("promptInput");
+      const camBtn = $("camBtn"), camFileInput = $("camFileInput"), micBtn = $("micBtn"), camBox = $("camBox"), camVideo = $("camVideo"), camCanvas = $("camCanvas");
+      const sfxEnabledToggle = $("sfxEnabledToggle"), sfxVolumeRange = $("sfxVolumeRange"), sfxVolVal = $("sfxVolVal");
+      const stylePresetSelect = $("stylePresetSelect"), styleNoteInput = $("styleNoteInput"), cityInput = $("cityInput"), rssInput = $("rssInput");
+      const liveDataToggle = $("liveDataToggle"), dialogLoopToggle = $("dialogLoopToggle"), voiceSelect = $("voiceSelect"), pitchRange = $("pitchRange"), rateRange = $("rateRange");
+      const statusSub = $("statusSub"), hudModeLabel = $("hudModeLabel"), hudSuitBadge = $("hudSuitBadge"), memCount = $("memCount"), clockChip = $("clockChip"), weatherChip = $("weatherChip"), diagLeft = $("diagLeft"), suitGrid = $("suitGrid");
+
+      let history = [], webKnowledge = [], voices = [], camStream = null, facingMode = "environment", isListening = false, dialogActive = false;
+      let coords = { lat: 49.41, lon: 6.91, place: "Lebach" }, weatherCache = { ts: 0, text: "" };
+      let hudCfg = { suit: "stark", accent: "#00e5ff", secondary: "#ff9d00", scale: 1, spin: true }, lastStatusLabel = "Bereit";
+      let hpRaf = null, hpStartMs = 0, hpSparks = [], hpShake = 0, audioCtx = null, musicTimer = null;
+
+      const safeGet = (k) => { try { return localStorage.getItem(k) || ""; } catch (_) { return ""; } };
+      const safeSet = (k, v) => { try { localStorage.setItem(k, v); } catch (_) {} };
+      const escapeHtml = (s) => String(s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+      const hexToRgba = (hex, a) => { const c = String(hex || "#00e5ff").replace("#", ""); if (c.length !== 6) return `rgba(0,229,255,${a})`; const n = parseInt(c, 16); return `rgba(${(n>>16)&255},${(n>>8)&255},${n&255},${a})`; };
+      function setState(state, label) { lastStatusLabel = label || state; document.body.dataset.state = state; statusSub.textContent = `${lastStatusLabel} · ${modelSelect.value}`; diagLeft.textContent = `Modell: ${modelSelect.value}`; applyHudConfig(); }
+
+      /* --- ACTION-ROCK & INDUSTRIAL SYNTH ENGINE (unverändert) --- */
+      function getCtx() { const Ctor = window.AudioContext || window.webkitAudioContext; if (!Ctor) return null; if (!audioCtx) audioCtx = new Ctor(); if (audioCtx.state === "suspended") audioCtx.resume().catch(() => {}); return audioCtx; }
+      function makeDistortion(ctx, amt) { const n = 44100, curve = new Float32Array(n), deg = Math.PI / 180; for (let i = 0; i < n; i++) { const x = (i * 2) / n - 1; curve[i] = ((3 + amt) * x * 20 * deg) / (Math.PI + amt * Math.abs(x)); } const ws = ctx.createWaveShaper(); ws.curve = curve; ws.oversample = "2x"; return ws; }
+      function playDrumNoise(ctx, dur, freq, vol, delay) { const len = Math.floor(ctx.sampleRate * dur), buf = ctx.createBuffer(1, len, ctx.sampleRate), data = buf.getChannelData(0); for (let i = 0; i < len; i++) data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (len * 0.28)); const src = ctx.createBufferSource(); src.buffer = buf; const flt = ctx.createBiquadFilter(); flt.type = "highpass"; flt.frequency.value = freq; const g = ctx.createGain(), t = ctx.currentTime + (delay || 0); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur); src.connect(flt); flt.connect(g); g.connect(ctx.destination); src.start(t); }
+      function playGuitarRiff(ctx, freq, dur, vol, delay) { const t = ctx.currentTime + (delay || 0), o1 = ctx.createOscillator(), o2 = ctx.createOscillator(), g = ctx.createGain(), dist = makeDistortion(ctx, 28); o1.type = "sawtooth"; o2.type = "square"; o1.frequency.setValueAtTime(freq, t); o2.frequency.setValueAtTime(freq * 1.498, t); g.gain.setValueAtTime(0.001, t); g.gain.linearRampToValueAtTime(vol, t + 0.012); g.gain.exponentialRampToValueAtTime(0.001, t + dur); o1.connect(dist); o2.connect(dist); dist.connect(g); g.connect(ctx.destination); o1.start(t); o2.start(t); o1.stop(t + dur + 0.02); o2.stop(t + dur + 0.02); }
+      function playTone(ctx, f0, f1, dur, type, vol, delay) { const t = ctx.currentTime + (delay || 0), o = ctx.createOscillator(), g = ctx.createGain(); o.type = type || "sine"; o.frequency.setValueAtTime(f0, t); if (f1 && f1 !== f0) o.frequency.exponentialRampToValueAtTime(Math.max(30, f1), t + dur); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(Math.max(0.0001, vol), t + 0.012); g.gain.exponentialRampToValueAtTime(0.0001, t + dur); o.connect(g); g.connect(ctx.destination); o.start(t); o.stop(t + dur + 0.02); }
+      function stopMusic() { if (musicTimer) { clearInterval(musicTimer); musicTimer = null; } }
+      function startActionMusic(mode) {
+        stopMusic(); if (!sfxEnabledToggle.checked) return; const vol = Number(sfxVolumeRange.value || 0.4); if (vol <= 0.01) return; const ctx = getCtx(); if (!ctx) return;
+        const riff = mode === "combat" ? [82.41, 82.41, 98.00, 82.41, 110.00, 82.41, 116.54, 110.00] : [82.41, 0, 82.41, 98.00, 110.00, 0, 123.47, 110.00];
+        let step = 0; const bpmMs = mode === "combat" ? 118 : 138;
+        const tick = () => {
+          if (!sfxEnabledToggle.checked) { stopMusic(); return; }
+          const idx = step % riff.length;
+          if (step % 2 === 0 || step % 8 === 7) playTone(ctx, 150, 36, 0.13, "sine", vol * 0.58, 0);
+          if (step % 4 === 2) playDrumNoise(ctx, 0.13, 1100, vol * 0.34, 0);
+          playDrumNoise(ctx, 0.035, 5800, vol * 0.09, 0);
+          if (riff[idx] > 0) playGuitarRiff(ctx, riff[idx], 0.15, vol * 0.19, 0);
+          if (step % 8 === 0) playTone(ctx, 164.81, 164.81, 0.28, "sawtooth", vol * 0.11, 0);
+          step++;
+        };
+        tick(); musicTimer = setInterval(tick, bpmMs);
+      }
+      function playSfx(kind) {
+        if (!sfxEnabledToggle.checked) return; const vol = Number(sfxVolumeRange.value || 0.4); if (vol <= 0.01) return; const ctx = getCtx(); if (!ctx) return;
+        if (kind === "repulsor") playTone(ctx, 1800, 240, 0.085, "sawtooth", vol * 0.19, 0);
+        else if (kind === "unibeam") { playTone(ctx, 70, 1100, 0.35, "sawtooth", vol * 0.42, 0); playDrumNoise(ctx, 0.5, 400, vol * 0.35, 0.08); }
+        else if (kind === "boom") { playTone(ctx, 160, 28, 0.26, "sawtooth", vol * 0.35, 0); playDrumNoise(ctx, 0.24, 300, vol * 0.3, 0); }
+        else if (kind === "dock") { playTone(ctx, 260, 48, 0.2, "sawtooth", vol * 0.32, 0); playDrumNoise(ctx, 0.1, 1800, vol * 0.24, 0.02); }
+        else if (kind === "pickup") { playTone(ctx, 680, 1120, 0.09, "triangle", vol * 0.24, 0); playTone(ctx, 980, 1480, 0.11, "sine", vol * 0.2, 0.07); }
+        else if (kind === "levelup") { playGuitarRiff(ctx, 110, 0.16, vol * 0.24, 0); playGuitarRiff(ctx, 130.8, 0.16, vol * 0.24, 0.14); playGuitarRiff(ctx, 164.8, 0.34, vol * 0.28, 0.28); }
+        else if (kind === "hit") playTone(ctx, 135, 45, 0.14, "sawtooth", vol * 0.3, 0);
+        else playTone(ctx, 560, 880, 0.09, "sine", vol * 0.18, 0);
+      }
+
+      /* --- Sprachausgabe (TTS) --- */
+      function loadVoices() {
+        if (!("speechSynthesis" in window)) return;
+        voices = window.speechSynthesis.getVoices() || [];
+        if (!voices.length) return;
+        const saved = safeGet(STORAGE.voice); voiceSelect.innerHTML = "";
+        voices.forEach((v) => { const o = document.createElement("option"); o.value = v.voiceURI || v.name; o.textContent = `${v.name} (${v.lang})`; if (saved && (v.voiceURI === saved || v.name === saved)) o.selected = true; voiceSelect.appendChild(o); });
+      }
+      function speak(text, subtitleEl) {
+        const clean = String(text || "").replace(/[*_`#>-]+/g, " ").trim();
+        if (subtitleEl) subtitleEl.textContent = "„" + clean + "“";
+        if (!("speechSynthesis" in window) || !clean) return;
+        try {
+          window.speechSynthesis.cancel();
+          const u = new SpeechSynthesisUtterance(clean);
+          const v = voices.find((x) => (x.voiceURI || x.name) === voiceSelect.value);
+          if (v) u.voice = v; u.lang = v?.lang || "de-DE"; u.pitch = Number(pitchRange.value || 0.94); u.rate = Number(rateRange.value || 1.03);
+          u.onstart = () => setState("speaking", "Spricht");
+          u.onend = () => { if (document.body.dataset.state === "speaking") setState("idle", "Bereit"); if (dialogActive && !arenaActive && !housepartyOverlay.classList.contains("open")) startMic(); };
+          window.speechSynthesis.speak(u);
+        } catch (_) {}
+      }
+
+      /* --- HAUSPARTY 3D-TURNTABLE (unverändert + TTS) --- */
+      function closeHouseparty(keepMusic) { cancelAnimationFrame(hpRaf); hpRaf = null; housepartyOverlay.classList.remove("open"); if (!keepMusic) stopMusic(); }
+      function drawIronMan3DTurntable(ctx, w, h, p, t) {
+        const cx = w * 0.5, cy = h * 0.50, baseScale = Math.min(w / 420, h / 680) * 1.1;
+        const zoom = p > 0.80 ? 1 + ((p - 0.80) / 0.20) * 0.20 : 1, s = baseScale * zoom;
+        const yaw = p * Math.PI * 2.25, cosY = Math.cos(yaw), sinY = Math.sin(yaw), absCos = Math.abs(cosY), frontFacing = cosY > -0.15;
+        const ease = (x) => 1 - Math.pow(1 - Math.max(0, Math.min(1, x)), 3);
+        const seg = (a, b) => ease((p - a) / (b - a));
+        const legsP = seg(0.02, 0.28), torsoP = seg(0.20, 0.50), armsP = seg(0.38, 0.68), helmP = seg(0.54, 0.80), lockP = seg(0.76, 0.98);
+        ctx.save();
+        if (hpShake > 0.3) { ctx.translate((Math.random() - 0.5) * hpShake, (Math.random() - 0.5) * hpShake); hpShake *= 0.84; }
+        ctx.fillStyle = "#04060b"; ctx.fillRect(0, 0, w, h);
+        const bg = ctx.createRadialGradient(cx, cy - 20 * s, 10, cx, cy, Math.max(w, h) * 0.72);
+        bg.addColorStop(0, "rgba(0,229,255,0.22)"); bg.addColorStop(0.36, "rgba(220,38,38,0.20)"); bg.addColorStop(1, "rgba(2,3,6,0.99)");
+        ctx.fillStyle = bg; ctx.fillRect(0, 0, w, h);
+        const platY = cy + 206 * s;
+        ctx.save(); ctx.translate(cx, platY); ctx.scale(1, 0.24); ctx.strokeStyle = "rgba(0,229,255,0.65)"; ctx.lineWidth = 5; ctx.beginPath(); ctx.arc(0, 0, 148 * s, 0, Math.PI * 2); ctx.stroke();
+        ctx.fillStyle = "rgba(15,23,42,0.9)"; ctx.fill(); ctx.rotate(yaw); ctx.strokeStyle = "rgba(251,191,36,0.55)"; ctx.lineWidth = 3; ctx.setLineDash([24, 14]); ctx.beginPath(); ctx.arc(0, 0, 118 * s, 0, Math.PI * 2); ctx.stroke(); ctx.restore();
+        const redMat = (x0, x1) => { const g = ctx.createLinearGradient(x0, 0, x1, 0); g.addColorStop(0, "#380205"); g.addColorStop(0.28, "#b91c1c"); g.addColorStop(0.5, "#ff5544"); g.addColorStop(0.75, "#7f0a10"); g.addColorStop(1, "#220103"); return g; };
+        const goldMat = (x0, x1) => { const g = ctx.createLinearGradient(x0, 0, x1, 0); g.addColorStop(0, "#5c3402"); g.addColorStop(0.32, "#d97706"); g.addColorStop(0.55, "#fef08a"); g.addColorStop(0.8, "#ca8a04"); g.addColorStop(1, "#452400"); return g; };
+        ctx.save(); ctx.translate(cx, cy); ctx.scale(s, s);
+        const wFactor = 0.42 + absCos * 0.58, sideShift = sinY * 18;
+        ctx.save(); ctx.translate(0, (1 - legsP) * 140); ctx.globalAlpha = Math.min(1, legsP * 1.4);
+        (sinY > 0 ? [-1, 1] : [1, -1]).forEach((dir) => {
+          const lx = dir * (28 * absCos + 10) + sideShift * 0.35;
+          ctx.fillStyle = "#1f2937"; ctx.fillRect(lx - 13, 46, 26, 152);
+          ctx.fillStyle = redMat(lx - 18, lx + 18); ctx.strokeStyle = "rgba(255,210,190,0.5)"; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.roundRect(lx - 17, 46, 34, 70, 8); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = goldMat(lx - 16, lx + 16); ctx.beginPath(); ctx.roundRect(lx - 16, 110, 32, 24, 5); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = redMat(lx - 18, lx + 18); ctx.beginPath(); ctx.roundRect(lx - 18, 132, 36, 68, 7); ctx.fill(); ctx.stroke();
+        });
+        ctx.restore();
+        const armOffsets = sinY > 0 ? [-1, 1] : [1, -1];
+        const drawArm = (dir) => {
+          ctx.save(); ctx.globalAlpha = Math.min(1, armsP * 1.5); const ax = dir * (78 * absCos + 16) + (1 - armsP) * dir * 90 + sideShift * 0.6;
+          ctx.fillStyle = redMat(ax - 16, ax + 16); ctx.beginPath(); ctx.roundRect(ax - 16, -64, 32, 148, 10); ctx.fill();
+          ctx.fillStyle = goldMat(ax - 14, ax + 14); ctx.fillRect(ax - 14, -28, 28, 18); ctx.fillRect(ax - 14, 72, 28, 30);
+          ctx.fillStyle = "#e6fbff"; ctx.beginPath(); ctx.arc(ax, 104, 5.5 + lockP * 2.5, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+        };
+        drawArm(armOffsets[0]);
+        ctx.save(); ctx.translate(0, (1 - torsoP) * -120); ctx.globalAlpha = Math.min(1, torsoP * 1.45);
+        const tw = 82 * wFactor; ctx.fillStyle = redMat(-tw, tw); ctx.beginPath(); ctx.moveTo(-tw * 0.72, -98); ctx.lineTo(tw * 0.72, -98); ctx.lineTo(tw, -58); ctx.lineTo(tw * 0.62, 48); ctx.lineTo(-tw * 0.62, 48); ctx.lineTo(-tw, -58); ctx.closePath(); ctx.fill();
+        if (frontFacing) {
+          const shift = sinY * 14, ag = ctx.createRadialGradient(shift, -32, 2, shift, -32, 28);
+          ag.addColorStop(0, "#ffffff"); ag.addColorStop(0.35, "#00e5ff"); ag.addColorStop(1, "rgba(0,229,255,0)");
+          ctx.fillStyle = ag; ctx.beginPath(); ctx.arc(shift, -32, 28, 0, Math.PI * 2); ctx.fill();
+        }
+        ctx.restore();
+        drawArm(armOffsets[1]);
+        ctx.save(); ctx.translate(0, (1 - helmP) * -170); ctx.globalAlpha = Math.min(1, helmP * 1.5);
+        ctx.fillStyle = redMat(-34, 34); ctx.beginPath(); ctx.moveTo(0, -188); ctx.lineTo(25, -178); ctx.lineTo(34, -148); ctx.lineTo(28, -108); ctx.lineTo(0, -96); ctx.lineTo(-28, -108); ctx.lineTo(-34, -148); ctx.lineTo(-25, -178); ctx.closePath(); ctx.fill();
+        if (frontFacing) { ctx.fillStyle = "#e0ffff"; ctx.fillRect(-17, -145, 13, 5); ctx.fillRect(4, -145, 13, 5); }
+        ctx.restore(); ctx.restore();
+        if (Math.random() < 0.85) hpSparks.push({ x: cx + (Math.random() - 0.5) * 190 * s, y: cy + (Math.random() - 0.5) * 260 * s, vx: (Math.random() - 0.5) * 220, vy: -80 - Math.random() * 190, life: 0.35 + Math.random() * 0.4, c: Math.random() < 0.5 ? "#fde68a" : "#00e5ff" });
+        for (let i = hpSparks.length - 1; i >= 0; i--) { const sp = hpSparks[i]; sp.x += sp.vx * 0.016; sp.y += sp.vy * 0.016; sp.life -= 0.025; ctx.globalAlpha = Math.max(0, sp.life); ctx.fillStyle = sp.c; ctx.fillRect(sp.x, sp.y, 3.5, 3.5); if (sp.life <= 0) hpSparks.splice(i, 1); }
+        ctx.globalAlpha = 1; ctx.restore();
+      }
+      function triggerHouseparty() {
+        stopArena(true); drawerEl.classList.remove("open");
+        hudCfg = { ...hudCfg, suit: "mark7", accent: SUIT_PRESETS.mark7.accent, secondary: SUIT_PRESETS.mark7.secondary };
+        saveHudConfig(); startActionMusic("party"); closeHouseparty(true); hpSparks = []; hpShake = 0;
+        housepartyOverlay.classList.add("open"); hpStartMs = performance.now();
+        const lines = [
+          "Sir, aktiviere Hausparty-Protokoll. Mark VII wird ausgerüstet.",
+          "Unterschenkel und Schubdüsen eingerastet.",
+          "Chassis und Arc-Reaktor online.",
+          "Repulsor-Handschuhe kalibriert.",
+          "Helm versiegelt. Mark VII einsatzbereit, Sir."
+        ];
+        let lastPhase = 0;
+        const frame = (now) => {
+          if (!housepartyOverlay.classList.contains("open")) return;
+          const p = Math.min(1, (now - hpStartMs) / 9200);
+          hpProgressFill.style.width = (p * 100).toFixed(1) + "%";
+          const phase = p < 0.25 ? 1 : p < 0.48 ? 2 : p < 0.70 ? 3 : p < 0.85 ? 4 : 5;
+          if (phase !== lastPhase) { lastPhase = phase; playSfx("dock"); hpShake = phase === 5 ? 16 : 9; speak(lines[phase - 1], hpQuote); }
+          hpBadge.textContent = phase === 5 ? "MARK VII · ONLINE" : `BAY 07 · PHASE 0${phase}`;
+          hpPhaseTitle.textContent = phase === 1 ? "GREAVES & THRUSTER LOCK" : phase === 2 ? "CHASSIS & ARC IGNITION" : phase === 3 ? "GAUNTLETS & REPULSORS" : phase === 4 ? "HELMET SEAL · 360° SCAN" : "HOUSE PARTY PROTOCOL · READY";
+          const dpr = Math.min(window.devicePixelRatio || 1, 2), w = Math.max(300, housepartyOverlay.clientWidth), h = Math.max(300, housepartyOverlay.clientHeight);
+          if (hpCanvas.width !== Math.round(w * dpr) || hpCanvas.height !== Math.round(h * dpr)) { hpCanvas.width = Math.round(w * dpr); hpCanvas.height = Math.round(h * dpr); }
+          const ctx = hpCanvas.getContext("2d"); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); drawIronMan3DTurntable(ctx, w, h, p, now / 1000);
+          if (p >= 1) { closeHouseparty(false); applyHudConfig(); return; }
+          hpRaf = requestAnimationFrame(frame);
+        };
+        hpRaf = requestAnimationFrame(frame);
+      }
+
+      /* --- STARK ARENA 2.0 (unverändert) --- */
+      let arenaActive = false, arenaRaf = null, arenaScore = 0, arenaBest = Number(safeGet(STORAGE.arenaBest) || 0);
+      let arenaLevel = 1, arenaKills = 0, arenaWaveKills = 0, arenaWaveTarget = 7, arenaHp = 100, arenaUni = 0;
+      let arenaSpawnAcc = 0, arenaShake = 0, arenaUniFlash = 0, arenaBannerTimer = null;
+      let player = { x: 200, y: 260, angle: -Math.PI / 2, speed: 210, r: 15, fireCd: 0, walkPhase: 0, hitFlash: 0, recoil: 0 };
+      let obstacles = [], arenaEnemies = [], arenaBullets = [], arenaEnemyBullets = [], arenaPickups = [], arenaParticles = [], arenaRings = [], arenaPopups = [];
+      let keys = {}, moveStick = { active: false, id: null, ox: 0, oy: 0, dx: 0, dy: 0 }, aimStick = { active: false, id: null, ox: 0, oy: 0, dx: 0, dy: 0 };
+      function showArenaBanner(txt, ms) { combatBanner.textContent = txt; combatBanner.classList.add("show"); clearTimeout(arenaBannerTimer); arenaBannerTimer = setTimeout(() => combatBanner.classList.remove("show"), ms || 1900); }
+      function updateArenaHud() { arenaLevelChip.textContent = "LVL " + arenaLevel; arenaScoreChip.textContent = arenaScore + " Pkt"; arenaBestChip.textContent = "Best: " + arenaBest; const hp = Math.max(0, Math.round(arenaHp)); arenaHpFill.style.width = hp + "%"; arenaHpLabel.textContent = `PANZERUNG · ${hp}%`; const uni = Math.max(0, Math.min(100, Math.round(arenaUni))); arenaUniFill.style.width = uni + "%"; arenaUniLabel.textContent = `UNIBEAM · ${uni}%`; unibeamBtn.disabled = uni < 100; unibeamBtn.textContent = uni >= 100 ? "⚡ UNIBEAM FEUERN!" : `⚡ UNIBEAM (${uni}%)`; }
+      function resizeArenaCanvas() { const dpr = Math.min(window.devicePixelRatio || 1, 2), w = Math.max(260, combatArena.clientWidth), h = Math.max(240, combatArena.clientHeight); if (combatCanvas.width !== Math.round(w * dpr) || combatCanvas.height !== Math.round(h * dpr)) { combatCanvas.width = Math.round(w * dpr); combatCanvas.height = Math.round(h * dpr); } const ctx = combatCanvas.getContext("2d"); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); return { w, h, ctx }; }
+      function buildObstacles(w, h) { obstacles = [{ x: w * 0.24 - 28, y: h * 0.28 - 18, w: 56, h: 36 }, { x: w * 0.76 - 28, y: h * 0.28 - 18, w: 56, h: 36 }, { x: w * 0.24 - 28, y: h * 0.72 - 18, w: 56, h: 36 }, { x: w * 0.76 - 28, y: h * 0.72 - 18, w: 56, h: 36 }]; }
+      function circleHitsRect(cx, cy, cr, r) { return Math.hypot(cx - Math.max(r.x, Math.min(cx, r.x + r.w)), cy - Math.max(r.y, Math.min(cy, r.y + r.h))) < cr; }
+      function spawnBoom(x, y, color, count) { arenaRings.push({ x, y, r: 6, maxR: 38, color, life: 0.3 }); for (let i = 0; i < count; i++) { const a = Math.random() * Math.PI * 2, spd = 55 + Math.random() * 210; arenaParticles.push({ x, y, vx: Math.cos(a) * spd, vy: Math.sin(a) * spd, life: 0.22 + Math.random() * 0.35, maxLife: 0.57, color, s: 2.5 + Math.random() * 3 }); } }
+      function spawnEnemy(w, h, isBoss) { const edge = Math.floor(Math.random() * 4), x = edge === 1 ? w - 24 : edge === 3 ? 24 : 30 + Math.random() * (w - 60), y = edge === 0 ? 24 : edge === 2 ? h - 24 : 30 + Math.random() * (h - 60); if (isBoss) { arenaEnemies.push({ type: "boss", x: w * 0.5, y: 44, r: 28, hp: 18 + arenaLevel * 4, maxHp: 18 + arenaLevel * 4, speed: 66 + arenaLevel * 4, shootCd: 1.2 }); showArenaBanner("⚠ BOSS AKTIV", 2400); return; } const roll = Math.random(), type = arenaLevel >= 3 && roll > 0.78 ? "whiplash" : arenaLevel >= 2 && roll > 0.52 ? "soldier" : "hammer", hp = type === "whiplash" ? 4 : type === "soldier" ? 2 : 1; arenaEnemies.push({ type, x, y, r: type === "whiplash" ? 17 : 14, hp, maxHp: hp, speed: (type === "whiplash" ? 72 : 92) + arenaLevel * 6, shootCd: 1.4 + Math.random() * 1.4 }); }
+      function checkLevelUp() { if (arenaWaveKills >= arenaWaveTarget) { arenaLevel++; arenaWaveKills = 0; arenaWaveTarget = 7 + arenaLevel * 3; arenaHp = Math.min(100, arenaHp + 20); playSfx("levelup"); showArenaBanner(`LEVEL ${arenaLevel} · +20% PANZERUNG`, 2100); if (arenaLevel % 3 === 0) spawnEnemy(combatArena.clientWidth || 360, combatArena.clientHeight || 420, true); } }
+      function damagePlayer(amt) { if (player.hitFlash > 0) return; arenaHp -= amt; player.hitFlash = 0.24; arenaShake = Math.max(arenaShake, 11); playSfx("hit"); spawnBoom(player.x, player.y, "#ff2a55", 8); if (arenaHp <= 0) { arenaHp = 0; arenaActive = false; cancelAnimationFrame(arenaRaf); arenaRaf = null; stopMusic(); combatOverStats.textContent = `Level ${arenaLevel} · ${arenaScore} Pkt · ${arenaKills} Abschüsse · Best: ${arenaBest}`; combatGameOver.classList.add("show"); } updateArenaHud(); }
+      function triggerUnibeam() { if (!arenaActive || arenaUni < 100) return; arenaUni = 0; arenaUniFlash = 1; arenaShake = 18; playSfx("unibeam"); arenaEnemyBullets = []; for (let i = arenaEnemies.length - 1; i >= 0; i--) { const e = arenaEnemies[i]; e.hp -= 14; spawnBoom(e.x, e.y, "#00e5ff", 16); if (e.hp <= 0) { arenaKills++; arenaWaveKills++; arenaScore += e.type === "boss" ? 1000 : 200; arenaEnemies.splice(i, 1); } } if (arenaScore > arenaBest) { arenaBest = arenaScore; safeSet(STORAGE.arenaBest, String(arenaBest)); } checkLevelUp(); updateArenaHud(); }
+      function stopArena(silent) { arenaActive = false; cancelAnimationFrame(arenaRaf); arenaRaf = null; stopMusic(); combatGame.classList.remove("open"); combatBtn.classList.remove("active"); combatGameOver.classList.remove("show"); setState("idle", "Bereit"); if (!silent && arenaScore > 0) renderMessage(`Stark Arena 2.0 beendet: Level ${arenaLevel}, ${arenaScore} Pkt, ${arenaKills} Abschüsse.`, "bot"); }
+      function startArena() {
+        closeHouseparty(true); drawerEl.classList.remove("open"); stopArena(true);
+        arenaActive = true; arenaScore = 0; arenaLevel = 1; arenaKills = 0; arenaWaveKills = 0; arenaWaveTarget = 7; arenaHp = 100; arenaUni = 0; arenaSpawnAcc = 0.5; arenaShake = 0; arenaUniFlash = 0;
+        arenaEnemies = []; arenaBullets = []; arenaEnemyBullets = []; arenaPickups = []; arenaParticles = []; arenaRings = []; arenaPopups = [];
+        combatGameOver.classList.remove("show"); combatGame.classList.add("open"); combatBtn.classList.add("active"); setState("combat", "Stark Arena"); startActionMusic("combat");
+        const { w, h } = resizeArenaCanvas(); player = { x: w * 0.5, y: h * 0.5, angle: -Math.PI / 2, speed: 215, r: 15, fireCd: 0, walkPhase: 0, hitFlash: 0, recoil: 0 };
+        buildObstacles(w, h); updateArenaHud(); showArenaBanner("LEVEL 1 · DUAL-STICK AKTIV", 1900); spawnEnemy(w, h, false); spawnEnemy(w, h, false);
+        let last = performance.now();
+        const loop = (now) => {
+          if (!arenaActive) return; const dt = Math.min(0.05, (now - last) / 1000); last = now; const t = now / 1000; const { w, h, ctx } = resizeArenaCanvas();
+          if (player.hitFlash > 0) player.hitFlash -= dt; if (player.fireCd > 0) player.fireCd -= dt; if (player.recoil > 0) player.recoil = Math.max(0, player.recoil - dt * 18);
+          let mx = (keys["KeyD"] || keys["ArrowRight"] ? 1 : 0) - (keys["KeyA"] || keys["ArrowLeft"] ? 1 : 0), my = (keys["KeyS"] || keys["ArrowDown"] ? 1 : 0) - (keys["KeyW"] || keys["ArrowUp"] ? 1 : 0);
+          if (moveStick.active) { mx = moveStick.dx; my = moveStick.dy; } const mLen = Math.hypot(mx, my);
+          if (mLen > 0.08) { const nx = mx / Math.max(1, mLen), ny = my / Math.max(1, mLen), tx = Math.max(20, Math.min(w - 20, player.x + nx * player.speed * dt)), ty = Math.max(20, Math.min(h - 20, player.y + ny * player.speed * dt)); if (!obstacles.some((o) => circleHitsRect(tx, player.y, player.r, o))) player.x = tx; if (!obstacles.some((o) => circleHitsRect(player.x, ty, player.r, o))) player.y = ty; if (!aimStick.active) player.angle = Math.atan2(ny, nx); }
+          if (aimStick.active || keys["MouseLeft"]) {
+            if (aimStick.active && Math.hypot(aimStick.dx, aimStick.dy) > 0.16) player.angle = Math.atan2(aimStick.dy, aimStick.dx);
+            else if (arenaEnemies.length) { let best = arenaEnemies[0], bd = Infinity; for (const e of arenaEnemies) { const d = Math.hypot(e.x - player.x, e.y - player.y); if (d < bd) { bd = d; best = e; } } player.angle = Math.atan2(best.y - player.y, best.x - player.x); }
+            if (player.fireCd <= 0) { const a = player.angle; arenaBullets.push({ x: player.x + Math.cos(a) * 18, y: player.y + Math.sin(a) * 18, vx: Math.cos(a) * 510, vy: Math.sin(a) * 510, life: 1.25 }); player.fireCd = 0.14; player.recoil = 4; playSfx("repulsor"); }
+          }
+          arenaSpawnAcc += dt; if (arenaSpawnAcc >= Math.max(0.65, 1.65 - arenaLevel * 0.1) && arenaEnemies.length < Math.min(11, 4 + arenaLevel)) { arenaSpawnAcc = 0; spawnEnemy(w, h, false); }
+          ctx.save(); if (arenaShake > 0.2) { ctx.translate((Math.random() - 0.5) * arenaShake, (Math.random() - 0.5) * arenaShake); arenaShake *= 0.84; }
+          ctx.fillStyle = "#162030"; ctx.fillRect(0, 0, w, h);
+          obstacles.forEach((o) => { ctx.fillStyle = "#334155"; ctx.strokeStyle = "#94a3b8"; ctx.lineWidth = 2; ctx.fillRect(o.x, o.y, o.w, o.h); ctx.strokeRect(o.x, o.y, o.w, o.h); ctx.fillStyle = "#eab308"; ctx.fillRect(o.x + 4, o.y + 4, o.w - 8, 5); });
+          for (let i = arenaPickups.length - 1; i >= 0; i--) { const pk = arenaPickups[i]; ctx.fillStyle = pk.kind === "hp" ? "#00f5a0" : "#00e5ff"; ctx.beginPath(); ctx.arc(pk.x, pk.y, 10, 0, Math.PI * 2); ctx.fill(); if (Math.hypot(pk.x - player.x, pk.y - player.y) < 25) { if (pk.kind === "hp") arenaHp = Math.min(100, arenaHp + 25); else arenaUni = Math.min(100, arenaUni + 25); playSfx("pickup"); arenaPickups.splice(i, 1); updateArenaHud(); } }
+          for (let i = arenaBullets.length - 1; i >= 0; i--) { const b = arenaBullets[i]; b.x += b.vx * dt; b.y += b.vy * dt; b.life -= dt; if (b.life <= 0 || b.x < 0 || b.x > w || b.y < 0 || b.y > h || obstacles.some((o) => circleHitsRect(b.x, b.y, 4, o))) { arenaBullets.splice(i, 1); continue; } ctx.strokeStyle = "#00e5ff"; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(b.x, b.y); ctx.lineTo(b.x - b.vx * 0.025, b.y - b.vy * 0.025); ctx.stroke(); for (let j = arenaEnemies.length - 1; j >= 0; j--) { const e = arenaEnemies[j]; if (Math.hypot(e.x - b.x, e.y - b.y) < e.r + 5) { e.hp -= 1; arenaBullets.splice(i, 1); spawnBoom(b.x, b.y, "#fbbf24", 4); if (e.hp <= 0) { arenaKills++; arenaWaveKills++; arenaUni = Math.min(100, arenaUni + (e.type === "boss" ? 40 : 12)); const pts = e.type === "boss" ? 900 : e.type === "whiplash" ? 280 : 120; arenaScore += pts; if (arenaScore > arenaBest) { arenaBest = arenaScore; safeSet(STORAGE.arenaBest, String(arenaBest)); } arenaPopups.push({ x: e.x, y: e.y, text: "+" + pts, life: 0.7, color: "#fef08a" }); spawnBoom(e.x, e.y, "#ff2a55", 14); playSfx("boom"); if (Math.random() < 0.25) arenaPickups.push({ x: e.x, y: e.y, kind: Math.random() < 0.55 ? "hp" : "uni" }); arenaEnemies.splice(j, 1); checkLevelUp(); updateArenaHud(); } break; } } }
+          for (let i = arenaEnemies.length - 1; i >= 0; i--) { const e = arenaEnemies[i], dx = player.x - e.x, dy = player.y - e.y, d = Math.hypot(dx, dy) || 1; e.x += (dx / d) * e.speed * dt; e.y += (dy / d) * e.speed * dt; if (d < e.r + player.r) damagePlayer(e.type === "boss" ? 18 : 10); if (e.type === "soldier" || e.type === "boss") { e.shootCd -= dt; if (e.shootCd <= 0) { e.shootCd = e.type === "boss" ? 1.1 : 2.2; arenaEnemyBullets.push({ x: e.x, y: e.y, vx: (dx / d) * 215, vy: (dy / d) * 215 }); } } ctx.fillStyle = e.type === "boss" ? "#f59e0b" : "#334155"; ctx.strokeStyle = "#ff2a55"; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(e.x, e.y, e.r, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); }
+          for (let i = arenaEnemyBullets.length - 1; i >= 0; i--) { const eb = arenaEnemyBullets[i]; eb.x += eb.vx * dt; eb.y += eb.vy * dt; if (eb.x < 0 || eb.x > w || eb.y < 0 || eb.y > h) { arenaEnemyBullets.splice(i, 1); continue; } ctx.fillStyle = "#ff2a55"; ctx.beginPath(); ctx.arc(eb.x, eb.y, 5, 0, Math.PI * 2); ctx.fill(); if (Math.hypot(eb.x - player.x, eb.y - player.y) < player.r + 5) { arenaEnemyBullets.splice(i, 1); damagePlayer(9); } }
+          ctx.save(); ctx.translate(player.x, player.y); ctx.rotate(player.angle); const fLen = 8 + Math.sin(t * 42) * 4; ctx.fillStyle = "#00e5ff"; ctx.fillRect(-19, -5, fLen, 10); ctx.fillStyle = player.hitFlash > 0 ? "#ffffff" : "#dc2626"; ctx.strokeStyle = "#fbbf24"; ctx.lineWidth = 2; ctx.beginPath(); ctx.roundRect(-10, -11, 20, 22, 6); ctx.fill(); ctx.stroke(); ctx.fillStyle = "#00e5ff"; ctx.fillRect(8, -3, 6, 6); ctx.restore();
+          for (let i = arenaRings.length - 1; i >= 0; i--) { const rg = arenaRings[i]; rg.r += 110 * dt; rg.life -= dt; ctx.strokeStyle = rg.color; ctx.globalAlpha = Math.max(0, rg.life * 2.8); ctx.beginPath(); ctx.arc(rg.x, rg.y, rg.r, 0, Math.PI * 2); ctx.stroke(); if (rg.life <= 0) arenaRings.splice(i, 1); }
+          for (let i = arenaParticles.length - 1; i >= 0; i--) { const pt = arenaParticles[i]; pt.x += pt.vx * dt; pt.y += pt.vy * dt; pt.life -= dt; ctx.globalAlpha = Math.max(0, pt.life / pt.maxLife); ctx.fillStyle = pt.color; ctx.fillRect(pt.x, pt.y, pt.s, pt.s); if (pt.life <= 0) arenaParticles.splice(i, 1); }
+          ctx.globalAlpha = 1;
+          for (let i = arenaPopups.length - 1; i >= 0; i--) { const po = arenaPopups[i]; po.y -= 30 * dt; po.life -= dt; ctx.fillStyle = po.color; ctx.font = "bold 12px system-ui"; ctx.fillText(po.text, po.x, po.y); if (po.life <= 0) arenaPopups.splice(i, 1); }
+          if (arenaUniFlash > 0.02) { ctx.fillStyle = `rgba(0,229,255,${arenaUniFlash * 0.65})`; ctx.fillRect(0, 0, w, h); arenaUniFlash *= 0.85; }
+          ctx.restore(); arenaRaf = requestAnimationFrame(loop);
+        };
+        arenaRaf = requestAnimationFrame(loop);
+      }
+      combatCanvas.addEventListener("pointerdown", (e) => { const r = combatCanvas.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top; if (x < r.width * 0.5 && !moveStick.active) moveStick = { active: true, id: e.pointerId, ox: x, oy: y, dx: 0, dy: 0 }; else if (!aimStick.active) aimStick = { active: true, id: e.pointerId, ox: x, oy: y, dx: 0, dy: 0 }; });
+      combatCanvas.addEventListener("pointermove", (e) => { const r = combatCanvas.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top; if (moveStick.active && e.pointerId === moveStick.id) { const dx = x - moveStick.ox, dy = y - moveStick.oy, l = Math.max(28, Math.hypot(dx, dy)); moveStick.dx = dx / l; moveStick.dy = dy / l; } if (aimStick.active && e.pointerId === aimStick.id) { const dx = x - aimStick.ox, dy = y - aimStick.oy, l = Math.max(28, Math.hypot(dx, dy)); aimStick.dx = dx / l; aimStick.dy = dy / l; } });
+      const releaseStick = (e) => { if (moveStick.active && e.pointerId === moveStick.id) moveStick = { active: false, id: null, ox: 0, oy: 0, dx: 0, dy: 0 }; if (aimStick.active && e.pointerId === aimStick.id) aimStick = { active: false, id: null, ox: 0, oy: 0, dx: 0, dy: 0 }; };
+      combatCanvas.addEventListener("pointerup", releaseStick); combatCanvas.addEventListener("pointercancel", releaseStick);
+      window.addEventListener("keydown", (e) => { keys[e.code] = true; if (e.code === "Space" && arenaActive) triggerUnibeam(); });
+      window.addEventListener("keyup", (e) => { keys[e.code] = false; });
+      unibeamBtn.addEventListener("click", triggerUnibeam);
+      $("retryCombatBtn").addEventListener("click", startArena);
+      $("exitCombatOverBtn").addEventListener("click", () => stopArena(false));
+
+      /* --- HUD, Wetter, RSS, Kamera, Mic, Chat --- */
+      function renderSuitButtons() { suitGrid.innerHTML = ""; Object.keys(SUIT_PRESETS).forEach((key) => { const p = SUIT_PRESETS[key], btn = document.createElement("button"); btn.type = "button"; btn.className = "suit-card" + (hudCfg.suit === key ? " selected" : ""); btn.innerHTML = `<span class="suit-swatch" style="background:linear-gradient(135deg,${p.accent},${p.secondary})"></span><span class="suit-meta"><span>${p.name}</span><small>${p.sub}</small></span>`; btn.addEventListener("click", () => { hudCfg = { ...hudCfg, suit: key, accent: p.accent, secondary: p.secondary }; saveHudConfig(); }); suitGrid.appendChild(btn); }); }
+      function applyHudConfig() {
+        const p = SUIT_PRESETS[hudCfg.suit] || SUIT_PRESETS.stark, accent = hudCfg.accent || p.accent, secondary = hudCfg.secondary || p.secondary, scale = Number(hudCfg.scale || 1);
+        document.documentElement.style.setProperty("--core-accent", accent); document.documentElement.style.setProperty("--core-secondary", secondary); document.documentElement.style.setProperty("--ice", p.ice);
+        document.documentElement.style.setProperty("--bg-0", p.bg0); document.documentElement.style.setProperty("--bg-1", p.bg1); document.documentElement.style.setProperty("--btn-text", p.btnText); document.documentElement.style.setProperty("--core-scale", String(scale));
+        document.documentElement.style.setProperty("--core-glow", hexToRgba(accent, 0.28)); document.documentElement.style.setProperty("--border", hexToRgba(accent, 0.28)); document.documentElement.style.setProperty("--border-hi", hexToRgba(accent, 0.75));
+        $("coreStop1").setAttribute("stop-color", accent); $("outerRing").setAttribute("stroke", accent); $("ringArc1").setAttribute("stroke", accent); $("ringTicks").setAttribute("stroke", accent); $("ringInnerDash").setAttribute("stroke", accent); $("ringTri").setAttribute("stroke", accent); $("ringArc2").setAttribute("stroke", secondary);
+        document.body.classList.toggle("no-spin", hudCfg.spin === false);
+        $("hudAccentColor").value = accent; $("hudSecondaryColor").value = secondary; $("coreScaleRange").value = String(scale); $("coreScaleVal").textContent = Math.round(scale * 100) + "%"; $("hudSpinToggle").checked = hudCfg.spin !== false;
+        hudSuitBadge.textContent = p.name.toUpperCase(); hudModeLabel.textContent = `HUD · ${p.name.toUpperCase()} · ${lastStatusLabel.toUpperCase()}`; renderSuitButtons();
+      }
+      function saveHudConfig() { safeSet(STORAGE.hud, JSON.stringify(hudCfg)); applyHudConfig(); }
+      function persistHistory() { safeSet(STORAGE.history, JSON.stringify(history.slice(-24))); }
+      function renderKnowledgeList() { knowledgeList.innerHTML = webKnowledge.length ? "" : '<div class="knowledge-item"><p>Noch kein Netz-Wissen gespeichert.</p></div>'; webKnowledge.forEach((k, i) => { const d = document.createElement("div"); d.className = "knowledge-item"; d.innerHTML = `<div><strong>${escapeHtml(k.topic)}</strong><p>${escapeHtml(k.summary)}</p></div>`; const b = document.createElement("button"); b.type = "button"; b.className = "ghost mini danger"; b.textContent = "×"; b.addEventListener("click", () => { webKnowledge.splice(i, 1); safeSet(STORAGE.knowledge, JSON.stringify(webKnowledge)); renderKnowledgeList(); }); d.appendChild(b); knowledgeList.appendChild(d); }); }
+      function renderMessage(text, kind, timeStr, imgDataUrl) {
+        const d = document.createElement("div"); d.className = "msg " + (kind || "bot");
+        if (imgDataUrl) { const img = document.createElement("img"); img.className = "snap"; img.src = imgDataUrl; d.appendChild(img); }
+        if (kind === "bot") {
+          const body = document.createElement("div"); body.className = "msg-body"; body.innerHTML = String(text || "").split("\n").filter(Boolean).map((l) => "<p>" + escapeHtml(l) + "</p>").join("");
+          const f = document.createElement("div"); f.className = "msg-footer"; f.innerHTML = `<span class="meta">${escapeHtml(timeStr || "")}</span>`;
+          const act = document.createElement("div"); act.className = "msg-actions";
+          const spk = document.createElement("button"); spk.type = "button"; spk.className = "ghost mini"; spk.textContent = "🔊"; spk.addEventListener("click", () => speak(text));
+          const cpy = document.createElement("button"); cpy.type = "button"; cpy.className = "ghost mini"; cpy.textContent = "Kopieren"; cpy.addEventListener("click", () => navigator.clipboard?.writeText(text).catch(() => {}));
+          act.append(spk, cpy); f.appendChild(act); d.append(body, f);
+        } else { d.textContent = text; }
+        chatBox.appendChild(d); chatBox.scrollTop = chatBox.scrollHeight;
+      }
+
+      async function fetchWeather(force) {
+        if (!liveDataToggle.checked) return "";
+        if (!force && weatherCache.text && Date.now() - weatherCache.ts < 600000) return weatherCache.text;
+        try { const res = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${coords.lat}&longitude=${coords.lon}&current=temperature_2m,weather_code&timezone=Europe%2FBerlin`); if (!res.ok) return ""; const d = await res.json(); const temp = typeof d.current?.temperature_2m === "number" ? d.current.temperature_2m.toFixed(1) : "--"; weatherCache = { ts: Date.now(), text: `${coords.place}: ${temp}°C, ${WMO_MAP[d.current?.weather_code] || ""}` }; weatherChip.textContent = `${temp}°C · ${coords.place}`; return weatherCache.text; } catch (_) { return ""; }
+      }
+      async function fetchRssHeadlines() {
+        if (!liveDataToggle.checked) return;
+        const url = (rssInput.value || DEFAULT_RSS).trim();
+        try { const res = await fetch(url); if (!res.ok) return; const xml = new DOMParser().parseFromString(await res.text(), "text/xml"); const items = Array.from(xml.querySelectorAll("item")).slice(0, 3).map((it) => ({ topic: "Tagesschau", summary: (it.querySelector("title")?.textContent || "").trim() })).filter((x) => x.summary); if (items.length) { webKnowledge = [...items, ...webKnowledge].slice(0, 12); safeSet(STORAGE.knowledge, JSON.stringify(webKnowledge)); renderKnowledgeList(); } } catch (_) {}
+      }
+
+      async function askJarvis(prompt, imageDataUrl) {
+        const now = new Date().toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" }), t = String(prompt || "").trim();
+        if (!imageDataUrl && /^(?:\/houseparty|hausparty)/i.test(t)) { history.push({ role: "user", text: t, time: now }); persistHistory(); renderMessage(t, "user", now); triggerHouseparty(); return; }
+        if (!imageDataUrl && /^(?:\/combat|arena|gefecht)/i.test(t)) { history.push({ role: "user", text: t, time: now }); persistHistory(); renderMessage(t, "user", now); startArena(); return; }
+        const key = apiKeyInput.value.trim(); if (key) safeSet(STORAGE.key, key);
+        if (!key) { renderMessage("Kein API-Key hinterlegt. Öffne oben „Kern“.", "err"); return; }
+        history.push({ role: "user", text: t || "Bild", time: now }); persistHistory(); renderMessage(t || "Bild", "user", now, imageDataUrl || "");
+        setState("thinking", "Antwortet");
+        try {
+          const parts = []; if (t) parts.push({ text: t });
+          if (imageDataUrl && imageDataUrl.includes(",")) { const [meta, b64] = imageDataUrl.split(","); parts.push({ inlineData: { mimeType: (meta.match(/data:(.*?);/) || [])[1] || "image/jpeg", data: b64 } }); }
+          const sys = [PERSONALITY_CORE, STYLE_PRESETS[stylePresetSelect.value] || "", styleNoteInput.value.trim(), memoryInput.value.trim() ? "Gedächtnis:\n" + memoryInput.value.trim() : "", weatherCache.text ? "Wetter: " + weatherCache.text : ""].filter(Boolean).join("\n");
+          const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelSelect.value)}:generateContent?key=${encodeURIComponent(key)}`;
+          const res = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ systemInstruction: { parts: [{ text: sys }] }, contents: [{ role: "user", parts }] }) });
+          const d = await res.json(); const out = (d.candidates?.[0]?.content?.parts || []).map((p) => p.text || "").join("").trim() || "Keine Antwort.";
+          history.push({ role: "model", text: out, time: now }); persistHistory(); renderMessage(out, "bot", now); setState("idle", "Bereit"); speak(out);
+        } catch (err) { setState("error", "Fehler"); renderMessage("Fehler: " + (err?.message || err), "err"); }
+      }
+
+      /* --- Kamera & Mikrofon --- */
+      async function openCamera() { camBox.classList.add("open"); if (navigator.mediaDevices?.getUserMedia) { try { camStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode }, audio: false }); camVideo.srcObject = camStream; return; } catch (_) {} } camFileInput.click(); }
+      function closeCamera() { camStream?.getTracks().forEach((tr) => tr.stop()); camStream = null; camBox.classList.remove("open"); }
+      camBtn.addEventListener("click", () => camBox.classList.contains("open") ? closeCamera() : openCamera());
+      $("closeCamBtn").addEventListener("click", closeCamera);
+      $("switchCamBtn").addEventListener("click", () => { facingMode = facingMode === "environment" ? "user" : "environment"; closeCamera(); openCamera(); });
+      $("snapAskBtn").addEventListener("click", () => { if (!camVideo.videoWidth) return camFileInput.click(); camCanvas.width = camVideo.videoWidth; camCanvas.height = camVideo.videoHeight; camCanvas.getContext("2d").drawImage(camVideo, 0, 0); const dataUrl = camCanvas.toDataURL("image/jpeg", 0.82); const q = promptInput.value.trim() || "Was siehst du hier?"; promptInput.value = ""; closeCamera(); askJarvis(q, dataUrl); });
+      camFileInput.addEventListener("change", () => { const f = camFileInput.files?.[0]; if (!f) return; const r = new FileReader(); r.onload = () => { const q = promptInput.value.trim() || "Was siehst du hier?"; promptInput.value = ""; askJarvis(q, String(r.result || "")); }; r.readAsDataURL(f); });
+
+      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+      function startMic() {
+        if (!SR || isListening) return; dialogActive = dialogLoopToggle.checked;
+        const rec = new SR(); rec.lang = "de-DE"; rec.interimResults = false;
+        rec.onstart = () => { isListening = true; setState("listening", "Hört zu"); };
+        rec.onresult = (ev) => { const txt = ev.results?.[0]?.[0]?.transcript || ""; if (txt) askJarvis(txt); };
+        rec.onerror = () => { isListening = false; dialogActive = false; setState("idle", "Bereit"); };
+        rec.onend = () => { isListening = false; if (document.body.dataset.state === "listening") setState("idle", "Bereit"); };
+        rec.start();
+      }
+      micBtn.addEventListener("click", () => { if (isListening) { dialogActive = false; isListening = false; setState("idle", "Bereit"); } else startMic(); });
+
+      /* --- Events & Init --- */
+      $("toggleDrawerBtn").addEventListener("click", () => drawerEl.classList.toggle("open"));
+      $("closeDrawerBtn").addEventListener("click", () => drawerEl.classList.remove("open"));
+      $("hpCoreBtn").addEventListener("click", () => { closeHouseparty(false); drawerEl.classList.add("open"); });
+      $("combatCoreBtn").addEventListener("click", () => { stopArena(true); drawerEl.classList.add("open"); });
+      $("closeHousepartyBtn").addEventListener("click", () => { closeHouseparty(false); applyHudConfig(); setState("idle", "Bereit"); });
+      combatBtn.addEventListener("click", () => arenaActive ? stopArena(false) : startArena());
+      $("startCombatDrawerBtn").addEventListener("click", startArena);
+      $("abortCombatBtn").addEventListener("click", () => stopArena(false));
+      $("testHousepartyBtn").addEventListener("click", triggerHouseparty);
+      $("stopMusicBtn").addEventListener("click", () => { stopMusic(); window.speechSynthesis?.cancel(); });
+      $("testSfxBtn").addEventListener("click", () => playSfx("levelup"));
+      $("fullscreenBtn").addEventListener("click", () => { if (!document.fullscreenElement) document.documentElement.requestFullscreen?.().catch(() => {}); else document.exitFullscreen?.().catch(() => {}); });
+      sfxEnabledToggle.addEventListener("change", () => { safeSet(STORAGE.sfxEnabled, sfxEnabledToggle.checked ? "1" : "0"); if (!sfxEnabledToggle.checked) stopMusic(); });
+      sfxVolumeRange.addEventListener("input", () => { sfxVolVal.textContent = Math.round(Number(sfxVolumeRange.value) * 100) + "%"; safeSet(STORAGE.sfxVolume, sfxVolumeRange.value); });
+      $("hudAccentColor").addEventListener("input", () => { hudCfg.suit = "custom"; hudCfg.accent = $("hudAccentColor").value; saveHudConfig(); });
+      $("hudSecondaryColor").addEventListener("input", () => { hudCfg.suit = "custom"; hudCfg.secondary = $("hudSecondaryColor").value; saveHudConfig(); });
+      $("coreScaleRange").addEventListener("input", () => { hudCfg.scale = Number($("coreScaleRange").value); saveHudConfig(); });
+      $("hudSpinToggle").addEventListener("change", () => { hudCfg.spin = $("hudSpinToggle").checked; saveHudConfig(); });
+      stylePresetSelect.addEventListener("change", () => safeSet(STORAGE.stylePreset, stylePresetSelect.value));
+      styleNoteInput.addEventListener("input", () => safeSet(STORAGE.styleNote, styleNoteInput.value));
+      apiKeyInput.addEventListener("input", () => safeSet(STORAGE.key, apiKeyInput.value.trim()));
+      $("toggleKeyBtn").addEventListener("click", () => { apiKeyInput.type = apiKeyInput.type === "password" ? "text" : "password"; });
+      modelSelect.addEventListener("change", () => { safeSet(STORAGE.model, modelSelect.value); setState(document.body.dataset.state || "idle", lastStatusLabel); });
+      cityInput.addEventListener("change", () => { coords.place = cityInput.value.trim() || "Lebach"; safeSet(STORAGE.city, coords.place); fetchWeather(true); });
+      rssInput.addEventListener("change", () => safeSet(STORAGE.rss, rssInput.value.trim()));
+      liveDataToggle.addEventListener("change", () => safeSet(STORAGE.liveData, liveDataToggle.checked ? "1" : "0"));
+      dialogLoopToggle.addEventListener("change", () => safeSet(STORAGE.dialogLoop, dialogLoopToggle.checked ? "1" : "0"));
+      voiceSelect.addEventListener("change", () => safeSet(STORAGE.voice, voiceSelect.value));
+      pitchRange.addEventListener("input", () => { $("pitchVal").textContent = Number(pitchRange.value).toFixed(2); safeSet(STORAGE.pitch, pitchRange.value); });
+      rateRange.addEventListener("input", () => { $("rateVal").textContent = Number(rateRange.value).toFixed(2); safeSet(STORAGE.rate, rateRange.value); });
+      $("testVoiceBtn").addEventListener("click", () => speak("Alle Systeme online, Sir."));
+      $("gpsBtn").addEventListener("click", () => navigator.geolocation?.getCurrentPosition((p) => { coords = { lat: p.coords.latitude, lon: p.coords.longitude, place: cityInput.value.trim() || "GPS" }; safeSet(STORAGE.coords, JSON.stringify(coords)); fetchWeather(true); }));
+      $("refreshFeedsBtn").addEventListener("click", () => { fetchWeather(true); fetchRssHeadlines(); });
+      $("saveMemBtn").addEventListener("click", () => { safeSet(STORAGE.memory, memoryInput.value); memCount.textContent = memoryInput.value.split("\n").filter(Boolean).length + " Fakten"; });
+      $("clearChatBtn").addEventListener("click", () => { history = []; persistHistory(); chatBox.innerHTML = ""; });
+      $("exportBackupBtn").addEventListener("click", () => { const blob = new Blob([JSON.stringify({ memory: memoryInput.value, knowledge: webKnowledge, hud: hudCfg, history }, null, 2)], { type: "application/json" }); const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "jarvis-backup.json"; a.click(); });
+      $("importBackupBtn").addEventListener("click", () => $("backupFileInput").click());
+      $("backupFileInput").addEventListener("change", () => { const f = $("backupFileInput").files?.[0]; if (!f) return; const r = new FileReader(); r.onload = () => { try { const d = JSON.parse(String(r.result || "{}")); if (d.memory) { memoryInput.value = d.memory; safeSet(STORAGE.memory, d.memory); } if (Array.isArray(d.knowledge)) { webKnowledge = d.knowledge; safeSet(STORAGE.knowledge, JSON.stringify(webKnowledge)); renderKnowledgeList(); } if (d.hud) { hudCfg = { ...hudCfg, ...d.hud }; saveHudConfig(); } renderMessage("Backup importiert.", "bot"); } catch (_) {} }; r.readAsText(f); });
+      chatForm.addEventListener("submit", (e) => { e.preventDefault(); const t = promptInput.value.trim(); if (!t) return; promptInput.value = ""; askJarvis(t); });
+
+      apiKeyInput.value = safeGet(STORAGE.key);
+      modelSelect.value = ALLOWED_MODELS.includes(safeGet(STORAGE.model)) ? safeGet(STORAGE.model) : DEFAULT_MODEL;
+      memoryInput.value = safeGet(STORAGE.memory);
+      memCount.textContent = memoryInput.value.split("\n").filter(Boolean).length + " Fakten";
+      stylePresetSelect.value = safeGet(STORAGE.stylePreset) || "dry";
+      styleNoteInput.value = safeGet(STORAGE.styleNote);
+      cityInput.value = safeGet(STORAGE.city) || "Lebach"; coords.place = cityInput.value;
+      try { const sc = JSON.parse(safeGet(STORAGE.coords) || "null"); if (sc) coords = { ...coords, ...sc }; } catch (_) {}
+      rssInput.value = safeGet(STORAGE.rss) || DEFAULT_RSS;
+      liveDataToggle.checked = safeGet(STORAGE.liveData) !== "0";
+      dialogLoopToggle.checked = safeGet(STORAGE.dialogLoop) === "1";
+      sfxEnabledToggle.checked = safeGet(STORAGE.sfxEnabled) !== "0";
+      const sv = Number(safeGet(STORAGE.sfxVolume)); if (!Number.isNaN(sv) && safeGet(STORAGE.sfxVolume) !== "") sfxVolumeRange.value = String(sv);
+      sfxVolVal.textContent = Math.round(Number(sfxVolumeRange.value) * 100) + "%";
+      if (safeGet(STORAGE.pitch)) pitchRange.value = safeGet(STORAGE.pitch);
+      if (safeGet(STORAGE.rate)) rateRange.value = safeGet(STORAGE.rate);
+      $("pitchVal").textContent = Number(pitchRange.value).toFixed(2); $("rateVal").textContent = Number(rateRange.value).toFixed(2);
+      try { const sh = JSON.parse(safeGet(STORAGE.hud) || "null"); if (sh) hudCfg = { ...hudCfg, ...sh }; } catch (_) {}
+      try { webKnowledge = JSON.parse(safeGet(STORAGE.knowledge) || "[]") || []; } catch (_) {}
+      try { history = JSON.parse(safeGet(STORAGE.history) || "[]") || []; } catch (_) {}
+      renderKnowledgeList(); applyHudConfig(); setState("idle", "Bereit");
+      loadVoices(); window.speechSynthesis?.addEventListener?.("voiceschanged", loadVoices);
+      const tickClock = () => { clockChip.textContent = new Date().toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" }); };
+      tickClock(); setInterval(tickClock, 1000);
+      fetchWeather(false);
+      if (history.length) history.forEach((m) => renderMessage(m.text, m.role === "user" ? "user" : "bot", m.time || ""));
+      else renderMessage("Systeme bereit: **3D-Turntable + Rock-Synth**, **Stark Arena 2.0**, **TTS & Untertitel**, **Kamera/Mikro**, **Wetter/RSS** und **Backup** sind vereint.", "bot");
+    })();
+  </script>
+</body>
+</html>
